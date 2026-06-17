@@ -1,0 +1,73 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Production build
+.next/
+out/
+dist/
+build/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+.env.production.local
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+prisma/dev.db
+
+# Logs
+*.log
+*.logs
+logs/
+dev.log
+server.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+*.iml
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+
+# Testing
+coverage/
+.nyc_output/
+
+# Caching
+.eslintcache
+.turbo/
+
+# Temporary
+tmp/
+temp/
+*.tmp
+
+# Bun
+.bun/
+
+# Generated files
+prisma/migrations/
+
+# Download directory
+download/
+
+# Secrets (extra protection)
+*.pem
+*.key
+.secrets/

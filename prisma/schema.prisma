@@ -1,0 +1,401 @@
+// Prisma schema — Media Production Asset Management (MPAM)
+// Learn more: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Users & Auth
+// ---------------------------------------------------------------------------
+
+enum Role {
+  ADMIN
+  INTERNAL
+  REVIEWER
+  PERFORMER
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  password     String
+  role         Role     @default(INTERNAL)
+  avatar       String?
+  title        String?
+  phone        String?
+  active       Boolean  @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  workspaceMemberships WorkspaceMember[]
+  projects            Project[]
+  uploadedAssets      Asset[]
+  assignedItems       Item[]
+  approvalRequests    ApprovalRequest[] @relation("ApprovalRequester")
+  reviewAssignments   ApprovalRequest[] @relation("ApprovalReviewer")
+  comments            Comment[]
+  activities          ActivityLog[]
+}
+
+// ---------------------------------------------------------------------------
+// Workspaces
+// ---------------------------------------------------------------------------
+
+model Workspace {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members      WorkspaceMember[]
+  projects     Project[]
+  performers   Performer[]
+  activities   ActivityLog[]
+}
+
+model WorkspaceMember {
+  id          String   @id @default(cuid())
+  workspaceId String
+  userId      String
+  role        Role     @default(INTERNAL)
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([workspaceId, userId])
+}
+
+// ---------------------------------------------------------------------------
+// Projects & Workflow
+// ---------------------------------------------------------------------------
+
+enum ProjectStatus {
+  PLANNING
+  IN_PROGRESS
+  REVIEW
+  APPROVED
+  ARCHIVED
+}
+
+enum ItemStatus {
+  BACKLOG
+  IN_PROGRESS
+  REVIEW
+  APPROVED
+  REJECTED
+  ON_HOLD
+}
+
+enum ItemType {
+  SHOT
+  SCENE
+  ASSET_REFERENCE
+  DELIVERABLE
+  OTHER
+}
+
+model Project {
+  id          String   @id @default(cuid())
+  workspaceId String
+  name        String
+  code        String
+  description String?
+  status      ProjectStatus @default(PLANNING)
+  ownerId     String
+  startDate   DateTime?
+  dueDate     DateTime?
+  tags        String?
+  coverColor  String   @default("violet")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace  Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner      User             @relation(fields: [ownerId], references: [id])
+  scenes     Scene[]
+  items      Item[]
+  assets     Asset[]
+  approvals  ApprovalRequest[]
+
+  @@index([workspaceId])
+}
+
+model Scene {
+  id          String   @id @default(cuid())
+  projectId   String
+  name        String
+  code        String
+  description String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  shots   Shot[]
+  items   Item[]
+
+  @@index([projectId])
+}
+
+model Shot {
+  id          String   @id @default(cuid())
+  sceneId     String
+  name        String
+  code        String
+  description String?
+  duration    String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  scene Scene @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+  items Item[]
+
+  @@index([sceneId])
+}
+
+model Item {
+  id          String   @id @default(cuid())
+  projectId   String
+  sceneId     String?
+  shotId      String?
+  name        String
+  type        ItemType @default(SHOT)
+  status      ItemStatus @default(BACKLOG)
+  description String?
+  assigneeId  String?
+  priority    String   @default("MEDIUM")
+  dueDate     DateTime?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project    Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  scene      Scene?     @relation(fields: [sceneId], references: [id])
+  shot       Shot?      @relation(fields: [shotId], references: [id])
+  assignee   User?      @relation(fields: [assigneeId], references: [id])
+  assets     Asset[]
+  approvals  ApprovalRequest[]
+  performers PerformerItem[]
+
+  @@index([projectId])
+  @@index([status])
+}
+
+// ---------------------------------------------------------------------------
+// Media Assets
+// ---------------------------------------------------------------------------
+
+enum AssetType {
+  IMAGE
+  VIDEO
+  AUDIO
+  DOCUMENT
+  OTHER
+}
+
+model Asset {
+  id           String   @id @default(cuid())
+  projectId    String
+  itemId       String?
+  name         String
+  originalName String
+  mimeType     String
+  size         Int
+  type         AssetType
+  url          String
+  thumbnailUrl String?
+  storagePath  String
+  description  String?
+  tags         String?
+  uploadedById String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  item      Item?   @relation(fields: [itemId], references: [id])
+  uploadedBy User   @relation(fields: [uploadedById], references: [id])
+
+  @@index([projectId])
+  @@index([type])
+}
+
+// ---------------------------------------------------------------------------
+// Performers / Contributors
+// ---------------------------------------------------------------------------
+
+enum PerformerType {
+  ACTOR
+  VOICE_ARTIST
+  MODEL
+  MUSICIAN
+  CREW
+  DIRECTOR
+  OTHER
+}
+
+enum PerformerStatus {
+  ACTIVE
+  PENDING
+  ON_HOLD
+  INACTIVE
+}
+
+model Performer {
+  id            String   @id @default(cuid())
+  workspaceId   String
+  name          String
+  type          PerformerType @default(ACTOR)
+  email         String?
+  phone         String?
+  representative String?
+  representativeEmail String?
+  status        PerformerStatus @default(PENDING)
+  bio           String?
+  avatarUrl     String?
+  location      String?
+  tags          String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  workspace Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  items     PerformerItem[]
+  rights    RightsRecord[]
+  approvals ApprovalRequest[]
+
+  @@index([workspaceId])
+}
+
+model PerformerItem {
+  id          String   @id @default(cuid())
+  performerId String
+  itemId      String
+  role        String?
+
+  performer Performer @relation(fields: [performerId], references: [id], onDelete: Cascade)
+  item      Item      @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([performerId, itemId])
+}
+
+// ---------------------------------------------------------------------------
+// Approval Requests & Rights
+// ---------------------------------------------------------------------------
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REVISION_REQUESTED
+  EXPIRED
+  WITHDRAWN
+}
+
+enum UsageType {
+  BROADCAST
+  STREAMING
+  SOCIAL_MEDIA
+  PRINT
+  EVENTS
+  INTERNAL
+  OTHER
+}
+
+model ApprovalRequest {
+  id           String   @id @default(cuid())
+  projectId    String
+  itemId       String?
+  performerId  String?
+  requesterId  String
+  reviewerId   String?
+  title        String
+  description  String?
+  status       ApprovalStatus @default(PENDING)
+  usageType    UsageType  @default(INTERNAL)
+  territory    String?
+  usagePeriodStart DateTime?
+  usagePeriodEnd   DateTime?
+  media        String?
+  conditions   String?
+  reviewerNotes String?
+  createdAt    DateTime @default(now())
+  decidedAt    DateTime?
+  dueDate      DateTime?
+
+  project   Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  item      Item?      @relation(fields: [itemId], references: [id])
+  performer Performer? @relation(fields: [performerId], references: [id])
+  requester User       @relation("ApprovalRequester", fields: [requesterId], references: [id])
+  reviewer  User?      @relation("ApprovalReviewer", fields: [reviewerId], references: [id])
+  rights    RightsRecord[]
+
+  @@index([projectId])
+  @@index([status])
+}
+
+model RightsRecord {
+  id           String   @id @default(cuid())
+  approvalRequestId String?
+  performerId  String
+  usageType    UsageType  @default(INTERNAL)
+  territory    String?
+  usagePeriodStart DateTime?
+  usagePeriodEnd   DateTime?
+  media        String?
+  status       ApprovalStatus @default(PENDING)
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  approvalRequest ApprovalRequest? @relation(fields: [approvalRequestId], references: [id], onDelete: SetNull)
+  performer       Performer        @relation(fields: [performerId], references: [id], onDelete: Cascade)
+
+  @@index([performerId])
+}
+
+// ---------------------------------------------------------------------------
+// Activity Log & Comments
+// ---------------------------------------------------------------------------
+
+model ActivityLog {
+  id          String   @id @default(cuid())
+  workspaceId String?
+  userId      String?
+  action      String
+  entityType  String
+  entityId    String?
+  entityName  String?
+  metadata    String?
+  createdAt   DateTime @default(now())
+
+  workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+  user      User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId])
+  @@index([createdAt])
+}
+
+model Comment {
+  id          String   @id @default(cuid())
+  userId      String
+  entityType  String
+  entityId    String
+  content     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([entityType, entityId])
+}
