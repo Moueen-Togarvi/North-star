@@ -2,10 +2,11 @@ import { db } from "./db";
 import { randomBytes } from "crypto";
 import type { Item } from "@prisma/client";
 import { hashPassword } from "./auth";
+import { DEMO_ACCOUNTS } from "./demo-accounts";
 
 // Demo data seeder — creates a realistic sample studio workspace.
 // Refuses to run twice, so it can never delete work added to the demo workspace.
-// Demo users get random passwords; an admin sets a real one under Users.
+// Users get random passwords; the login route sets the demo password when demo sign-in is on.
 
 export const DEMO_SLUG = "northstar-studio";
 
@@ -13,11 +14,8 @@ export async function seedDemoData() {
   // 1. Users
   const users = await Promise.all(
     [
-      { email: "admin@mpam.dev", name: "Studio Admin", role: "ADMIN" as const, title: "Operations Lead" },
-      { email: "maya@mpam.dev", name: "Maya Chen", role: "INTERNAL" as const, title: "Producer" },
-      { email: "diego@mpam.dev", name: "Diego Alvarez", role: "INTERNAL" as const, title: "Post Supervisor" },
-      { email: "reviewer@mpam.dev", name: "Jordan Blake", role: "REVIEWER" as const, title: "Legal Reviewer" },
-      { email: "performer@mpam.dev", name: "Aria Nakamura", role: "PERFORMER" as const, title: "Lead Performer" },
+      ...DEMO_ACCOUNTS.map(({ email, name, role, title }) => ({ email, name, role, title })),
+      { email: "diego@demo.local", name: "Diego Alvarez", role: "INTERNAL" as const, title: "Post Supervisor" },
     ].map(async (u) => {
       const existing = await db.user.findUnique({ where: { email: u.email } });
       if (existing) return existing;
@@ -26,7 +24,7 @@ export async function seedDemoData() {
       });
     })
   );
-  const [admin, maya, diego, reviewer, performer] = users;
+  const [admin, maya, reviewer, performer, diego] = users;
 
   // 2. Workspace
   const workspace = await db.workspace.create({

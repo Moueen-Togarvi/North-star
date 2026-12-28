@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Clapperboard, Loader2, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
+import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "@/lib/demo-accounts";
 
 export function LoginView() {
   const { login } = useAuth();
@@ -15,11 +16,21 @@ export function LoginView() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    return signIn(email, password);
+  }
+
+  function signInAsDemo(demoEmail: string) {
+    setEmail(demoEmail);
+    setPassword(DEMO_PASSWORD);
+    return signIn(demoEmail, DEMO_PASSWORD);
+  }
+
+  async function signIn(emailValue: string, passwordValue: string) {
     setLoading(true);
     try {
-      const user = await login(email, password);
+      const user = await login(emailValue, passwordValue);
       toast.success(`Welcome back, ${user.name}`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Login failed");
@@ -117,6 +128,24 @@ export function LoginView() {
                 Sign in
               </Button>
             </form>
+            {DEMO_PASSWORD && (
+              <div className="mt-6 space-y-3 border-t pt-4">
+                <p className="text-center text-sm text-muted-foreground">Or sign in with a demo account</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {DEMO_ACCOUNTS.map((account) => (
+                    <Button
+                      key={account.email}
+                      type="button"
+                      variant="outline"
+                      disabled={loading}
+                      onClick={() => signInAsDemo(account.email)}
+                    >
+                      As {account.label}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
