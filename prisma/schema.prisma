@@ -6,8 +6,9 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 // ---------------------------------------------------------------------------
@@ -229,6 +230,14 @@ model Asset {
 
   @@index([projectId])
   @@index([type])
+}
+
+/// Contents of an uploaded file. Serverless hosts have no lasting disk, so the
+/// bytes live in the database. `name` matches Asset.storagePath.
+model AssetFile {
+  name      String   @id
+  data      Bytes
+  createdAt DateTime @default(now())
 }
 
 // ---------------------------------------------------------------------------

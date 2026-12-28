@@ -9,17 +9,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Clapperboard, Loader2, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
-const DEMO_ACCOUNTS = [
-  { email: "admin@mpam.dev", password: "admin123", role: "Admin", desc: "Full access" },
-  { email: "maya@mpam.dev", password: "password123", role: "Internal", desc: "Producer" },
-  { email: "reviewer@mpam.dev", password: "password123", role: "Reviewer", desc: "Legal reviewer" },
-  { email: "performer@mpam.dev", password: "password123", role: "Performer", desc: "Talent view" },
-];
-
 export function LoginView() {
   const { login } = useAuth();
-  const [email, setEmail] = useState("admin@mpam.dev");
-  const [password, setPassword] = useState("admin123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -33,11 +26,6 @@ export function LoginView() {
     } finally {
       setLoading(false);
     }
-  }
-
-  function quickFill(acct: (typeof DEMO_ACCOUNTS)[number]) {
-    setEmail(acct.email);
-    setPassword(acct.password);
   }
 
   return (
@@ -129,27 +117,6 @@ export function LoginView() {
                 Sign in
               </Button>
             </form>
-
-            <div className="mt-6">
-              <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
-                <div className="h-px flex-1 bg-border" />
-                <span>Demo accounts — click to fill</span>
-                <div className="h-px flex-1 bg-border" />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                {DEMO_ACCOUNTS.map((a) => (
-                  <button
-                    key={a.email}
-                    type="button"
-                    onClick={() => quickFill(a)}
-                    className="rounded-lg border bg-card p-2 text-left text-xs transition-colors hover:border-primary/50 hover:bg-accent"
-                  >
-                    <p className="font-medium">{a.role}</p>
-                    <p className="text-muted-foreground">{a.desc}</p>
-                  </button>
-                ))}
-              </div>
-            </div>
           </CardContent>
         </Card>
       </div>

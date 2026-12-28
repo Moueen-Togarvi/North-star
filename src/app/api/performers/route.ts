@@ -1,3 +1,4 @@
+import type { PerformerStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { ok, badRequest, unauthorized, created, logActivity, hasPermission, qs } from "@/lib/api";
@@ -15,9 +16,9 @@ export async function GET(req: Request) {
 
   const performers = await db.performer.findMany({
     where: {
-      ...(q ? { OR: [{ name: { contains: q } }, { representative: { contains: q } }, { email: { contains: q } }] } : {}),
+      ...(q ? { OR: [{ name: { contains: q, mode: "insensitive" as const } }, { representative: { contains: q, mode: "insensitive" as const } }, { email: { contains: q, mode: "insensitive" as const } }] } : {}),
       ...(type ? { type: type as PerformerType } : {}),
-      ...(status ? { status } : {}),
+      ...(status ? { status: status as PerformerStatus } : {}),
     },
     include: { _count: { select: { rights: true, items: true, approvals: true } } },
     orderBy: { createdAt: "desc" },
@@ -58,7 +59,7 @@ export async function POST(req: Request) {
       phone: body.phone ?? null,
       representative: body.representative ?? null,
       representativeEmail: body.representativeEmail ?? null,
-      status: body.status ?? "PENDING",
+      status: (body.status as PerformerStatus) ?? "PENDING",
       bio: body.bio ?? null,
       avatarUrl: body.avatarUrl ?? null,
       location: body.location ?? null,

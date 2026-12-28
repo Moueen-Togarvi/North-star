@@ -100,7 +100,7 @@ export function WorkflowView() {
 
   const bulkAction = useMutation({
     mutationFn: ({ ids, action, status, assigneeId, priority }: { ids: string[]; action: "status" | "delete" | "assign" | "priority"; status?: ItemStatus; assigneeId?: string | null; priority?: string }) =>
-      api.post("/api/items/bulk", { ids, action, status, assigneeId, priority }),
+      api.post<{ updated?: number; deleted?: number }>("/api/items/bulk", { ids, action, status, assigneeId, priority }),
     onSuccess: (res: { updated?: number; deleted?: number }) => {
       const count = res.updated ?? res.deleted ?? 0;
       toast.success(`${count} item${count === 1 ? "" : "s"} updated`);

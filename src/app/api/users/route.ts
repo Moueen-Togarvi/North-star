@@ -13,7 +13,7 @@ export async function GET(req: Request) {
 
   const q = qs(req, "q");
   const users = await db.user.findMany({
-    where: q ? { OR: [{ name: { contains: q } }, { email: { contains: q } }] } : {},
+    where: q ? { OR: [{ name: { contains: q, mode: "insensitive" as const } }, { email: { contains: q, mode: "insensitive" as const } }] } : {},
     select: { id: true, email: true, name: true, role: true, avatar: true, title: true, phone: true, active: true, lastLoginAt: true, createdAt: true },
     orderBy: { createdAt: "asc" },
   });
@@ -27,6 +27,7 @@ export async function POST(req: Request) {
 
   const body = (await req.json()) as { name: string; email: string; role: Role; password?: string; title?: string; phone?: string };
   if (!body.name || !body.email) return badRequest("Name and email are required");
+  if (!body.password || body.password.length < 8) return badRequest("Set a password of at least 8 characters");
 
   const exists = await db.user.findUnique({ where: { email: body.email.toLowerCase().trim() } });
   if (exists) return badRequest("Email already in use");
@@ -38,7 +39,7 @@ export async function POST(req: Request) {
       role: body.role,
       title: body.title ?? null,
       phone: body.phone ?? null,
-      password: hashPassword(body.password || "password123"),
+      password: hashPassword(body.password),
     },
     select: { id: true, email: true, name: true, role: true, avatar: true, title: true, phone: true, active: true, lastLoginAt: true, createdAt: true },
   });

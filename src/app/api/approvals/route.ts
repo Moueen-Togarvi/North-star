@@ -17,7 +17,7 @@ export async function GET(req: Request) {
   const where = {
     ...(status ? { status: status as ApprovalStatus } : {}),
     ...(projectId ? { projectId } : {}),
-    ...(q ? { title: { contains: q } } : {}),
+    ...(q ? { title: { contains: q, mode: "insensitive" as const } } : {}),
     ...(user.role === "REVIEWER" ? { reviewerId: user.id } : {}),
   };
 

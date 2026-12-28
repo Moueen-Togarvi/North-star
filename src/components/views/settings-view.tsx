@@ -155,9 +155,7 @@ export function SettingsView() {
               {seedMutation.isPending ? "Seeding…" : "Seed demo data"}
             </Button>
             <p className="text-xs text-muted-foreground">
-              Tip: demo accounts are <Badge variant="secondary" className="mx-1 text-[10px]">admin@mpam.dev / admin123</Badge>
-              and <Badge variant="secondary" className="mx-1 text-[10px]">maya@mpam.dev / password123</Badge>
-              (same password for other roles).
+              Demo users get random passwords. Set one under Users to sign in as them.
             </p>
           </CardContent>
         </Card>

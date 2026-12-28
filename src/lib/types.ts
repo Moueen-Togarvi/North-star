@@ -86,7 +86,7 @@ export interface Item {
   createdAt: string;
   updatedAt: string;
   _count?: { assets: number; approvals: number; performers: number; comments: number };
-  performers?: Performer[];
+  performers?: { performer: Pick<Performer, "id" | "name" | "type" | "avatarUrl"> }[];
   scene?: Pick<Scene, "id" | "name" | "code"> | null;
   shot?: Pick<Shot, "id" | "name" | "code"> | null;
 }
@@ -150,7 +150,7 @@ export interface ApprovalRequest {
   dueDate: string | null;
   project?: Pick<Project, "id" | "name" | "code"> | null;
   item?: Pick<Item, "id" | "name"> | null;
-  performer?: Pick<Performer, "id" | "name" | "avatarUrl"> | null;
+  performer?: Pick<Performer, "id" | "name" | "type" | "avatarUrl"> | null;
   requester?: Pick<User, "id" | "name" | "avatar"> | null;
   reviewer?: Pick<User, "id" | "name" | "avatar"> | null;
 }
@@ -168,7 +168,7 @@ export interface RightsRecord {
   notes: string | null;
   createdAt: string;
   updatedAt: string;
-  performer?: Pick<Performer, "id" | "name" | "avatarUrl"> | null;
+  performer?: Pick<Performer, "id" | "name" | "type" | "avatarUrl"> | null;
   approvalRequest?: Pick<ApprovalRequest, "id" | "title"> | null;
 }
 

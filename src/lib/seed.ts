@@ -1,9 +1,13 @@
 import { db } from "./db";
+import { randomBytes } from "crypto";
+import type { Item } from "@prisma/client";
 import { hashPassword } from "./auth";
 
 // Demo data seeder — creates a realistic sample studio workspace.
-// Safe to call repeatedly: it cleans demo rows first by recreating the demo
-// workspace cascade.
+// Refuses to run twice, so it can never delete work added to the demo workspace.
+// Demo users get random passwords; an admin sets a real one under Users.
+
+export const DEMO_SLUG = "northstar-studio";
 
 export async function seedDemoData() {
   // 1. Users
@@ -18,19 +22,17 @@ export async function seedDemoData() {
       const existing = await db.user.findUnique({ where: { email: u.email } });
       if (existing) return existing;
       return db.user.create({
-        data: { ...u, password: hashPassword(u.email === "admin@mpam.dev" ? "admin123" : "password123") },
+        data: { ...u, password: hashPassword(randomBytes(24).toString("hex")) },
       });
     })
   );
   const [admin, maya, diego, reviewer, performer] = users;
 
-  // 2. Workspace — recreate demo workspace cleanly
-  const demoSlug = "northstar-studio";
-  await db.workspace.deleteMany({ where: { slug: demoSlug } });
+  // 2. Workspace
   const workspace = await db.workspace.create({
     data: {
       name: "NorthStar Studio",
-      slug: demoSlug,
+      slug: DEMO_SLUG,
       description: "Demo media production workspace for AI & commercial asset management.",
     },
   });
@@ -102,7 +104,7 @@ export async function seedDemoData() {
     { name: "Final master export — 16:9 + 9:16", type: "DELIVERABLE" as const, status: "BACKLOG" as const, sceneId: null, shotId: null, assigneeId: diego.id, priority: "MEDIUM", dueDate: days(12), description: "Deliverables for paid media." },
   ];
 
-  const createdItems = [];
+  const createdItems: Item[] = [];
   for (const it of items) {
     createdItems.push(
       await db.item.create({ data: { ...it, projectId: project.id, sortOrder: createdItems.length } })

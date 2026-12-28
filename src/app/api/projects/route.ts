@@ -16,7 +16,7 @@ export async function GET(req: Request) {
     where: {
       ...(status ? { status: status as ProjectStatus } : {}),
       ...(q
-        ? { OR: [{ name: { contains: q } }, { code: { contains: q } }, { description: { contains: q } }] }
+        ? { OR: [{ name: { contains: q, mode: "insensitive" as const } }, { code: { contains: q, mode: "insensitive" as const } }, { description: { contains: q, mode: "insensitive" as const } }] }
         : {}),
     },
     include: {

@@ -1,13 +1,10 @@
-import { readFile } from "fs/promises";
-import { existsSync } from "fs";
 import path from "path";
 import { NextResponse } from "next/server";
+import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-const UPLOAD_DIR = path.join(process.cwd(), "upload");
 
 const MIME: Record<string, string> = {
   ".mp4": "video/mp4",
@@ -36,20 +33,19 @@ export async function GET(
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { name } = await params;
-  if (name.includes("..") || name.includes("/")) {
-    return NextResponse.json({ error: "Invalid file" }, { status: 400 });
-  }
-  const filePath = path.join(UPLOAD_DIR, name);
-  if (!existsSync(filePath)) {
+  const file = await db.assetFile.findUnique({ where: { name } });
+  if (!file) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
   const ext = path.extname(name).toLowerCase();
   const mime = MIME[ext] ?? "application/octet-stream";
-  const buf = await readFile(filePath);
-  return new NextResponse(new Uint8Array(buf), {
+  return new NextResponse(new Uint8Array(file.data), {
     headers: {
       "Content-Type": mime,
       "Cache-Control": "private, max-age=3600",
+      // An uploaded SVG or HTML file must not be able to run scripts here.
+      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+      "X-Content-Type-Options": "nosniff",
     },
   });
 }

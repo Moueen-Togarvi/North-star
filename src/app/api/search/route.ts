@@ -14,31 +14,31 @@ export async function GET(req: Request) {
   if (q.length < 1) return ok({ results: [] });
 
   const take = 6;
-  const where = { OR: [{ name: { contains: q } }, { description: { contains: q } }] };
+  const where = { OR: [{ name: { contains: q, mode: "insensitive" as const } }, { description: { contains: q, mode: "insensitive" as const } }] };
 
   const [projects, items, performers, approvals, assets] = await Promise.all([
     db.project.findMany({
-      where: { OR: [{ name: { contains: q } }, { code: { contains: q } }, { description: { contains: q } }] },
+      where: { OR: [{ name: { contains: q, mode: "insensitive" as const } }, { code: { contains: q, mode: "insensitive" as const } }, { description: { contains: q, mode: "insensitive" as const } }] },
       select: { id: true, name: true, code: true, status: true },
       take,
     }),
     db.item.findMany({
-      where: { name: { contains: q } },
+      where: { name: { contains: q, mode: "insensitive" as const } },
       select: { id: true, name: true, status: true, type: true, project: { select: { id: true, code: true } } },
       take,
     }),
     db.performer.findMany({
-      where: { OR: [{ name: { contains: q } }, { representative: { contains: q } }, { email: { contains: q } }] },
+      where: { OR: [{ name: { contains: q, mode: "insensitive" as const } }, { representative: { contains: q, mode: "insensitive" as const } }, { email: { contains: q, mode: "insensitive" as const } }] },
       select: { id: true, name: true, type: true, status: true, avatarUrl: true },
       take,
     }),
     db.approvalRequest.findMany({
-      where: { title: { contains: q } },
+      where: { title: { contains: q, mode: "insensitive" as const } },
       select: { id: true, title: true, status: true, project: { select: { id: true, code: true } } },
       take,
     }),
     db.asset.findMany({
-      where: { OR: [{ name: { contains: q } }, { originalName: { contains: q } }, { tags: { contains: q } }] },
+      where: { OR: [{ name: { contains: q, mode: "insensitive" as const } }, { originalName: { contains: q, mode: "insensitive" as const } }, { tags: { contains: q, mode: "insensitive" as const } }] },
       select: { id: true, name: true, type: true, thumbnailUrl: true, project: { select: { id: true, code: true } } },
       take,
     }),

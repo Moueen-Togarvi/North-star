@@ -53,7 +53,7 @@ export async function PATCH(
     sortOrder: number;
   }>;
 
-  const existing = await db.item.findUnique({ where: { id }, select: { id: true, name: true, projectId: true, project: { select: { workspaceId: true } } } });
+  const existing = await db.item.findUnique({ where: { id }, select: { id: true, name: true, status: true, projectId: true, project: { select: { workspaceId: true } } } });
   if (!existing) return notFound("Item not found");
 
   const item = await db.item.update({

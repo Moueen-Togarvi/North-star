@@ -26,13 +26,34 @@ import {
 import { PageHeader, StatCard, timeAgo, EmptyState } from "@/components/shared";
 import { ApprovalStatusBadge } from "@/components/status-badges";
 import { ItemStatusBadge } from "@/components/status-badges";
-import { ITEM_STATUS_META, APPROVAL_STATUS_META, ROLE_LABELS, hasPermission, type Permission } from "@/lib/constants";
+import { ITEM_STATUS_META, APPROVAL_STATUS_META, ROLE_LABELS, hasPermission, type Permission, type Role } from "@/lib/constants";
 import { AnimatedBar, AnimatedDonut, FadeInList, FadeInItem } from "@/components/animated-charts";
 import { cn } from "@/lib/utils";
 import type { ViewId } from "@/lib/nav";
 import { Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { motion } from "framer-motion";
+
+const QUICK_ACTIONS: { label: string; icon: LucideIcon; view: ViewId; permission: Permission }[] = [
+  { label: "New project", icon: Plus, view: "projects", permission: "projects:create" },
+  { label: "Upload files", icon: Upload, view: "assets", permission: "assets:upload" },
+  { label: "Add performer", icon: UserPlus, view: "performers", permission: "performers:manage" },
+];
+
+function QuickActions({ role, onNavigate }: { role: Role; onNavigate: (v: ViewId) => void }) {
+  const actions = QUICK_ACTIONS.filter((a) => hasPermission(role, a.permission));
+  if (actions.length === 0) return null;
+  return (
+    <div className="flex flex-wrap gap-2">
+      {actions.map(({ label, icon: Icon, view }) => (
+        <Button key={label} variant="outline" size="sm" onClick={() => onNavigate(view)}>
+          <Icon className="mr-2 h-4 w-4" />
+          {label}
+        </Button>
+      ))}
+    </div>
+  );
+}
 
 export function DashboardView({ onNavigate }: { onNavigate: (v: ViewId) => void }) {
   const { user } = useAuth();
@@ -101,7 +122,7 @@ export function DashboardView({ onNavigate }: { onNavigate: (v: ViewId) => void 
           )}
 
           {/* Quick-action buttons */}
-          <QuickActions user={user} onNavigate={onNavigate} />
+          {user && <QuickActions role={user.role} onNavigate={onNavigate} />}
 
           {/* Stat cards */}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -139,7 +160,7 @@ export function DashboardView({ onNavigate }: { onNavigate: (v: ViewId) => void 
             />
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             {/* Approval funnel */}
             <Card className="lg:col-span-1">
               <CardHeader className="pb-3">

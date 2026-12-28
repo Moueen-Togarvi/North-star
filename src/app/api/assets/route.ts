@@ -1,8 +1,6 @@
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { ok, badRequest, unauthorized, created, logActivity, hasPermission, qs } from "@/lib/api";
-import { writeFile, mkdir } from "fs/promises";
-import { existsSync } from "fs";
 import path from "path";
 import { randomUUID } from "crypto";
 import type { AssetType } from "@/lib/constants";
@@ -10,7 +8,8 @@ import type { AssetType } from "@/lib/constants";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const UPLOAD_DIR = path.join(process.cwd(), "upload");
+// Vercel rejects request bodies over 4.5 MB.
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 function assetTypeFromMime(mime: string): AssetType {
   if (mime.startsWith("image/")) return "IMAGE";
@@ -31,7 +30,7 @@ export async function GET(req: Request) {
     where: {
       ...(projectId ? { projectId } : {}),
       ...(type ? { type: type as AssetType } : {}),
-      ...(q ? { name: { contains: q } } : {}),
+      ...(q ? { name: { contains: q, mode: "insensitive" as const } } : {}),
     },
     include: {
       uploadedBy: { select: { id: true, name: true, avatar: true } },
@@ -60,13 +59,12 @@ export async function POST(req: Request) {
   const project = await db.project.findUnique({ where: { id: projectId }, select: { id: true, workspaceId: true } });
   if (!project) return badRequest("Project not found");
 
-  // Persist file
-  if (!existsSync(UPLOAD_DIR)) await mkdir(UPLOAD_DIR, { recursive: true });
-  const ext = path.extname(file.name) || "";
-  const storedName = `${randomUUID()}${ext}`;
-  const storedPath = path.join(UPLOAD_DIR, storedName);
-  const buffer = Buffer.from(await file.arrayBuffer());
-  await writeFile(storedPath, buffer);
+  if (file.size > MAX_UPLOAD_BYTES) return badRequest("Files can be up to 4 MB");
+
+  const storedName = `${randomUUID()}${path.extname(file.name)}`;
+  await db.assetFile.create({
+    data: { name: storedName, data: new Uint8Array(await file.arrayBuffer()) },
+  });
 
   const type = assetTypeFromMime(file.type);
   const relativePath = `/api/assets/file/${storedName}`;

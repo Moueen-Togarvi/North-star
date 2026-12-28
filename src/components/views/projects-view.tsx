@@ -453,11 +453,11 @@ function ProjectDetailSheet({
                       <div className="flex items-center gap-2 border-b bg-muted/40 px-3 py-2">
                         <Badge variant="outline" className="font-mono text-xs">{scene.code}</Badge>
                         <span className="text-sm font-medium">{scene.name}</span>
-                        <span className="ml-auto text-xs text-muted-foreground">{scene.shots.length} shots · {scene._count?.items ?? 0} items</span>
+                        <span className="ml-auto text-xs text-muted-foreground">{scene.shots?.length ?? 0} shots · {scene._count?.items ?? 0} items</span>
                       </div>
-                      {scene.shots.length > 0 && (
+                      {!!scene.shots?.length && (
                         <ul className="divide-y">
-                          {scene.shots.map((shot) => (
+                          {scene.shots?.map((shot) => (
                             <li key={shot.id} className="flex items-center gap-2 px-3 py-2 text-sm">
                               <span className="font-mono text-xs text-muted-foreground">{shot.code}</span>
                               <span>{shot.name}</span>

@@ -26,13 +26,14 @@ export async function POST(req: Request) {
 
   const assets = await db.asset.findMany({
     where: { id: { in: body.ids } },
-    select: { id: true, name: true, project: { select: { workspaceId: true } } },
+    select: { id: true, name: true, storagePath: true, project: { select: { workspaceId: true } } },
   });
   const workspaceId = assets[0]?.project?.workspaceId ?? null;
 
   if (body.action === "delete") {
     if (!hasPermission(user.role, "assets:delete")) return badRequest("Not permitted to delete");
     await db.asset.deleteMany({ where: { id: { in: body.ids } } });
+    await db.assetFile.deleteMany({ where: { name: { in: assets.map((a) => a.storagePath) } } });
     for (const a of assets) {
       await logActivity({
         userId: user.id,

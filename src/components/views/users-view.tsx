@@ -171,7 +171,7 @@ function CreateUserDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Invite user</DialogTitle>
-          <DialogDescription>Create a new account. Default password is &quot;password123&quot; if left blank.</DialogDescription>
+          <DialogDescription>Create a new account and share the password with them.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 py-1">
           <div className="grid grid-cols-2 gap-3">
@@ -191,7 +191,7 @@ function CreateUserDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
           </div>
           <div className="space-y-1.5">
             <Label>Temporary password</Label>
-            <Input type="text" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="password123" />
+            <Input type="text" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="At least 8 characters" />
           </div>
         </div>
         <DialogFooter>

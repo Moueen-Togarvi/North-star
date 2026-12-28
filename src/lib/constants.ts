@@ -165,6 +165,9 @@ export const USAGE_TYPE_LABELS: Record<UsageType, string> = {
   OTHER: "Other",
 };
 
+// Item types
+export type ItemType = "SHOT" | "SCENE" | "ASSET_REFERENCE" | "DELIVERABLE" | "OTHER";
+
 // Asset types
 export type AssetType = "IMAGE" | "VIDEO" | "AUDIO" | "DOCUMENT" | "OTHER";
 

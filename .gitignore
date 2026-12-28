@@ -62,7 +62,6 @@ temp/
 .bun/
 
 # Generated files
-prisma/migrations/
 
 # Download directory
 download/
@@ -71,3 +70,6 @@ download/
 *.pem
 *.key
 .secrets/
+
+*.tsbuildinfo
+next-env.d.ts

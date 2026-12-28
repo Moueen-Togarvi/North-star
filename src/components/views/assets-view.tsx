@@ -99,7 +99,7 @@ export function AssetsView() {
   });
 
   const bulkDeleteMutation = useMutation({
-    mutationFn: (ids: string[]) => api.post("/api/assets/bulk", { ids, action: "delete" }),
+    mutationFn: (ids: string[]) => api.post<{ deleted: number }>("/api/assets/bulk", { ids, action: "delete" }),
     onSuccess: (res: { deleted: number }) => {
       toast.success(`${res.deleted} asset${res.deleted === 1 ? "" : "s"} deleted`);
       qc.invalidateQueries({ queryKey: ["assets"] });
@@ -111,7 +111,7 @@ export function AssetsView() {
 
   const bulkTagMutation = useMutation({
     mutationFn: ({ ids, tags }: { ids: string[]; tags: string }) =>
-      api.post("/api/assets/bulk", { ids, action: "tag", tags }),
+      api.post<{ updated: number }>("/api/assets/bulk", { ids, action: "tag", tags }),
     onSuccess: (res: { updated: number }) => {
       toast.success(`${res.updated} asset${res.updated === 1 ? "" : "s"} tagged`);
       qc.invalidateQueries({ queryKey: ["assets"] });
@@ -396,7 +396,7 @@ function UploadDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Upload media asset</DialogTitle>
-          <DialogDescription>Images, video, audio or documents up to ~100MB.</DialogDescription>
+          <DialogDescription>Images, video, audio or documents up to 4 MB.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 py-1">
           <div

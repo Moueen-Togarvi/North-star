@@ -1,32 +1,36 @@
-import { createHmac, timingSafeEqual } from "crypto";
+import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
 import { db } from "./db";
 import type { Role } from "./constants";
 
 // ---------------------------------------------------------------------------
-// Password hashing (simple salted SHA-256 — adequate for a demo app on SQLite)
+// Password hashing — scrypt with a random salt, stored as "<salt>:<hash>"
 // ---------------------------------------------------------------------------
 
-const SALT = "mpam::salt::v1";
-
 export function hashPassword(password: string): string {
-  return createHmac("sha256", SALT).update(password).digest("hex");
+  const salt = randomBytes(16);
+  return `${salt.toString("hex")}:${scryptSync(password, salt, 64).toString("hex")}`;
 }
 
-export function verifyPassword(password: string, hash: string): boolean {
-  const computed = hashPassword(password);
-  try {
-    return timingSafeEqual(Buffer.from(computed, "hex"), Buffer.from(hash, "hex"));
-  } catch {
-    return false;
-  }
+export function verifyPassword(password: string, stored: string): boolean {
+  const [salt, hash] = stored.split(":");
+  if (!salt || !hash) return false;
+  const expected = Buffer.from(hash, "hex");
+  const actual = scryptSync(password, Buffer.from(salt, "hex"), 64);
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
 // ---------------------------------------------------------------------------
 // Session tokens — HMAC-signed payload { uid, role, exp }
 // ---------------------------------------------------------------------------
 
-const SESSION_SECRET = process.env.SESSION_SECRET || "mpam-dev-secret-change-me";
+function sessionSecret(): string {
+  const secret = process.env.SESSION_SECRET;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === "production") throw new Error("SESSION_SECRET is not set");
+  return "mpam-dev-secret-change-me";
+}
+
 const COOKIE_NAME = "mpam_session";
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 
@@ -38,14 +42,14 @@ interface SessionPayload {
 
 function sign(payload: SessionPayload): string {
   const data = Buffer.from(JSON.stringify(payload)).toString("base64url");
-  const sig = createHmac("sha256", SESSION_SECRET).update(data).digest("base64url");
+  const sig = createHmac("sha256", sessionSecret()).update(data).digest("base64url");
   return `${data}.${sig}`;
 }
 
 function verify(token: string): SessionPayload | null {
   const [data, sig] = token.split(".");
   if (!data || !sig) return null;
-  const expected = createHmac("sha256", SESSION_SECRET).update(data).digest("base64url");
+  const expected = createHmac("sha256", sessionSecret()).update(data).digest("base64url");
   try {
     if (!timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
   } catch {
@@ -67,6 +71,7 @@ export async function createSession(uid: string, role: Role): Promise<void> {
   store.set(COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: SESSION_TTL_MS / 1000,
   });

@@ -23,8 +23,8 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import type { Item, ItemStatus } from "@/lib/types";
-import { ITEM_STATUSES, ITEM_STATUS_META } from "@/lib/constants";
+import type { Item } from "@/lib/types";
+import { ITEM_STATUSES, ITEM_STATUS_META, type ItemStatus } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Plus, GripVertical } from "lucide-react";

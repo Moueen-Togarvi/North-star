@@ -5,10 +5,23 @@ import { ok, badRequest, unauthorized, logActivity } from "@/lib/api";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+// Creates the first admin from ADMIN_EMAIL / ADMIN_PASSWORD while there are no users.
+async function ensureInitialAdmin() {
+  const email = process.env.ADMIN_EMAIL?.toLowerCase().trim();
+  const password = process.env.ADMIN_PASSWORD;
+  if (!email || !password || (await db.user.count()) > 0) return;
+  await db.user.upsert({
+    where: { email },
+    update: {},
+    create: { email, name: "Studio Admin", password: hashPassword(password), role: "ADMIN", title: "Operations Lead" },
+  });
+}
+
 export async function POST(req: Request) {
   const { email, password } = (await req.json()) as { email?: string; password?: string };
   if (!email || !password) return badRequest("Email and password are required");
 
+  await ensureInitialAdmin();
   const user = await db.user.findUnique({ where: { email: email.toLowerCase().trim() } });
   if (!user || !user.active) return unauthorized("Invalid credentials");
 
@@ -39,21 +52,4 @@ export async function POST(req: Request) {
       active: user.active,
     },
   });
-}
-
-// Ensure a default admin exists so the app is usable on first load.
-export async function GET() {
-  const count = await db.user.count();
-  if (count === 0) {
-    await db.user.create({
-      data: {
-        email: "admin@mpam.dev",
-        name: "Studio Admin",
-        password: hashPassword("admin123"),
-        role: "ADMIN",
-        title: "Operations Lead",
-      },
-    });
-  }
-  return ok({ seeded: count === 0 });
 }

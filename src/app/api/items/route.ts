@@ -17,7 +17,7 @@ export async function GET(req: Request) {
     where: {
       ...(projectId ? { projectId } : {}),
       ...(status ? { status: status as ItemStatus } : {}),
-      ...(q ? { name: { contains: q } } : {}),
+      ...(q ? { name: { contains: q, mode: "insensitive" as const } } : {}),
     },
     include: {
       assignee: { select: { id: true, name: true, avatar: true } },
